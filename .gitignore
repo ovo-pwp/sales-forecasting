@@ -1,0 +1,17 @@
+# 大文件 — 不要提交
+figures/dashboard.html
+figures/dashboard_data.json
+
+# 数据文件 — 生成即可
+data/clean_orders.csv
+data/monthly_sales.csv
+data/sales.db
+data/superstore_orders.csv
+
+# Notebook 检查点
+notebooks/.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# 临时文件
+__pycache__/
+*.pyc
