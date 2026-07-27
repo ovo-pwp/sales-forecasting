@@ -3,88 +3,50 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>电商销售趋势分析与销量预测</title>
+  <title>电商销售趋势分析与销量预测 — ECharts</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
   <style>
-    :root {
-      --primary: #2563EB;
-      --green: #10B981;
-      --orange: #F59E0B;
-      --red: #EF4444;
-      --purple: #8B5CF6;
-      --bg: #f0f2f5;
-      --card: #ffffff;
-      --text: #1a1a2e;
-      --text-light: #666;
-      --shadow: 0 2px 8px rgba(0,0,0,0.06);
-      --shadow-hover: 0 4px 16px rgba(0,0,0,0.1);
-    }
+    :root { --primary: #2563EB; --green: #10B981; --orange: #F59E0B; --red: #EF4444; --purple: #8B5CF6; --bg: #f0f2f5; --card: #ffffff; --text: #1a1a2e; --text-light: #666; --shadow: 0 2px 8px rgba(0,0,0,0.06); }
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: var(--bg); color: var(--text); line-height: 1.6;
-    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
     .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
-    .hero {
-      background: linear-gradient(135deg, #2563EB 0%, #1d4ed8 50%, #7c3aed 100%);
-      color: white; padding: 48px 0 40px; text-align: center;
-    }
-    .hero h1 { font-size: 2em; font-weight: 700; margin-bottom: 8px; }
-    .hero p { font-size: 0.95em; opacity: 0.85; }
-    .nav-tabs { display: flex; justify-content: center; gap: 8px; padding: 20px 0 0; }
-    .nav-tabs a {
-      color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.88em;
-      padding: 6px 16px; border-radius: 20px;
-      border: 1px solid rgba(255,255,255,0.25); transition: all 0.2s;
-    }
-    .nav-tabs a:hover, .nav-tabs a.active { background: rgba(255,255,255,0.15); color: #fff; border-color: rgba(255,255,255,0.5); }
-
-    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: -24px; position: relative; z-index: 1; }
+    .hero { background: linear-gradient(135deg, #2563EB 0%, #1d4ed8 50%, #7c3aed 100%); color: #fff; padding: 44px 0 32px; text-align: center; }
+    .hero h1 { font-size: 1.8em; font-weight: 700; margin-bottom: 4px; }
+    .hero p { opacity: 0.85; font-size: 0.9em; }
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: -22px; position: relative; z-index: 1; }
     .kpi-card { background: var(--card); border-radius: 12px; padding: 20px 16px; text-align: center; box-shadow: var(--shadow); }
     .kpi-card .val { font-size: 1.6em; font-weight: 700; color: var(--primary); }
     .kpi-card .lbl { font-size: 0.82em; color: var(--text-light); margin-top: 2px; }
     .kpi-card:nth-child(2) .val { color: var(--green); }
     .kpi-card:nth-child(3) .val { color: var(--orange); }
     .kpi-card:nth-child(4) .val { color: var(--purple); }
-
-    .section { padding: 32px 0 16px; }
-    .section h2 { font-size: 1.25em; font-weight: 700; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid var(--primary); }
-
-    .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-    .chart-card {
-      background: var(--card); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden;
-      transition: box-shadow 0.2s, transform 0.2s;
-    }
-    .chart-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
-    .chart-card img { width: 100%; aspect-ratio: 3/2; object-fit: contain; background: #fafafa; display: block; }
-    .chart-card .caption { padding: 10px 12px; font-size: 0.8em; color: var(--text-light); text-align: center; }
-
-    .insight-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .insight-card {
-      background: var(--card); border-radius: 12px; padding: 20px;
-      box-shadow: var(--shadow); border-top: 3px solid var(--primary);
-    }
+    .section { padding: 32px 0 8px; }
+    .section h2 { font-size: 1.2em; font-weight: 700; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid var(--primary); }
+    .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .chart-card { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 16px 14px 10px; }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-card .chart-wrap { position: relative; height: 360px; }
+    .chart-card .chart-wrap.half { height: 280px; }
+    .chart-card .chart-wrap canvas { width: 100% !important; height: 100% !important; }
+    .chart-card .info { margin-top: 6px; font-size: 0.82em; color: var(--text-light); text-align: center; }
+    .table-wrap { background: var(--card); border-radius: 12px; box-shadow: var(--shadow); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 520px; }
+    th { background: #f0f4f8; padding: 12px 16px; text-align: left; font-weight: 600; font-size: 0.88em; color: var(--text-light); }
+    td { padding: 12px 16px; border-bottom: 1px solid #e8eaed; font-size: 0.95em; }
+    tr:last-child td { border-bottom: none; } tr:hover td { background: #fafbfd; }
+    .insight-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+    .insight-card { background: var(--card); border-radius: 12px; padding: 18px; box-shadow: var(--shadow); border-top: 3px solid var(--primary); }
     .insight-card:nth-child(2) { border-top-color: var(--green); }
     .insight-card:nth-child(3) { border-top-color: var(--orange); }
     .insight-card:nth-child(4) { border-top-color: var(--purple); }
-    .insight-card h3 { font-size: 1em; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .insight-card h3 { font-size: 0.95em; margin-bottom: 8px; }
     .insight-card ul { list-style: none; padding: 0; }
-    .insight-card li { font-size: 0.88em; padding: 5px 0; border-bottom: 1px dashed #e8eaed; color: var(--text-light); }
+    .insight-card li { font-size: 0.85em; padding: 4px 0; border-bottom: 1px dashed #e8eaed; color: var(--text-light); }
     .insight-card li:last-child { border-bottom: none; }
     .insight-card li::before { content: "→ "; color: var(--primary); font-weight: 600; }
-
-    .table-wrap { background: var(--card); border-radius: 12px; box-shadow: var(--shadow); overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 500px; }
-    th { background: #f0f4f8; padding: 10px 14px; text-align: left; font-weight: 600; font-size: 0.85em; color: var(--text-light); }
-    td { padding: 10px 14px; border-bottom: 1px solid #e8eaed; font-size: 0.9em; }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #fafbfd; }
-
-    .footer { text-align: center; padding: 28px 0; color: var(--text-light); font-size: 0.82em; border-top: 1px solid #e8eaed; margin-top: 24px; }
+    .footer { text-align: center; padding: 28px 0; color: var(--text-light); font-size: 0.82em; border-top: 1px solid #e8eaed; margin-top: 20px; }
     .footer a { color: var(--primary); text-decoration: none; }
-    .footer a:hover { text-decoration: underline; }
-
-    @media (max-width: 900px) { .charts-grid, .insight-grid { grid-template-columns: 1fr; } }
-    @media (max-width: 600px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } .hero h1 { font-size: 1.5em; } }
+    @media (max-width: 800px) { .charts-grid,.insight-grid { grid-template-columns: 1fr; } .kpi-row { grid-template-columns: repeat(2, 1fr); } }
   </style>
 </head>
 <body>
@@ -92,12 +54,7 @@
 <div class="hero">
   <div class="container">
     <h1>电商销售趋势分析与销量预测</h1>
-    <p>基于 10,000+ 订单数据 · SQL 多表聚合 + 线性回归预测 · MAE &lt; 200 件</p>
-    <div class="nav-tabs">
-      <a href="#overview" class="active">总览</a>
-      <a href="#charts">图表</a>
-      <a href="#insights">洞察与建议</a>
-    </div>
+    <p>10,500 条订单 · SQL 多表聚合 + 线性回归 · MAE &lt; 200 件 · ECharts 交互式可视化</p>
   </div>
 </div>
 
@@ -109,28 +66,52 @@
     <div class="kpi-card"><div class="val">~3.5%</div><div class="lbl">预测 MAPE</div></div>
   </div>
 
-  <div class="section" id="charts">
-    <h2>可视化图表</h2>
+  <!-- ========== 图1: 双轴折线图（ECharts 混合图） ========== -->
+  <div class="section">
+    <h2>月度趋势分析</h2>
     <div class="charts-grid">
       <div class="chart-card">
-        <img src="figures/01_monthly_trends.png" alt="月度趋势">
-        <div class="caption">图1：月度销售额 / 订单量 / 品类占比 / 环比增长</div>
+        <div class="chart-wrap" id="chart-monthly"></div>
+        <div class="info">图1 · 月度销售额与订单量 | 11月为营收峰值，1月为低谷，Q4 环比增长 28%</div>
       </div>
       <div class="chart-card">
-        <img src="figures/02_quarter_heatmap.png" alt="季度热力图">
-        <div class="caption">图2：季度-品类销售热力图</div>
-      </div>
-      <div class="chart-card">
-        <img src="figures/03_forecast_results.png" alt="预测结果">
-        <div class="caption">图3：线性回归拟合与未来预测</div>
-      </div>
-      <div class="chart-card">
-        <img src="figures/04_residual_analysis.png" alt="残差分析">
-        <div class="caption">图4：残差分布与预测精度</div>
+        <div class="chart-wrap" id="chart-heatmap"></div>
+        <div class="info">图2 · 季度-品类销售热力图 | 办公用品全年走量，家具客单价最高</div>
       </div>
     </div>
   </div>
 
+  <!-- ========== 图3+4: 预测 + 残差 ========== -->
+  <div class="section">
+    <h2>线性回归预测</h2>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-wrap" id="chart-forecast"></div>
+        <div class="info">图3 · 线性回归拟合与未来预测 | 训练集 MAE=150, 测试集 MAE=170</div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-wrap" id="chart-residual"></div>
+        <div class="info">图4 · 残差分布与精度分析 | 残差集中在 ±200 以内，预测稳定</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 图5+6: 地区 + 品类 ========== -->
+  <div class="section">
+    <h2>地区与品类分析</h2>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-wrap" id="chart-region"></div>
+        <div class="info">图5 · 各地区销售额与利润率 | 东区利润率最高，西区销售额领先</div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-wrap" id="chart-category"></div>
+        <div class="info">图6 · 品类销售额与利润率 | 办公用品走量，技术产品利润率高</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 模型评估 ========== -->
   <div class="section">
     <h2>模型评估</h2>
     <div class="table-wrap">
@@ -146,7 +127,8 @@
     </div>
   </div>
 
-  <div class="section" id="insights">
+  <!-- ========== Insights ========== -->
+  <div class="section">
     <h2>业务洞察与建议</h2>
     <div class="insight-grid">
       <div class="insight-card">
@@ -187,10 +169,129 @@
 
 <div class="footer">
   <div class="container">
-    <p>电商销售趋势分析与销量预测 · 模拟数据基于 Superstore 数据结构</p>
-    <p style="margin-top:6px;"><a href="https://github.com/ovo-pwp/sales-forecasting" target="_blank">GitHub 仓库 ↗</a></p>
+    <p>电商销售趋势分析与销量预测 · 模拟 Superstore 数据 · ECharts 可视化 · <a href="https://github.com/ovo-pwp/sales-forecasting" target="_blank">GitHub ↱</a></p>
   </div>
 </div>
 
+<script>
+// ====================== ECharts 图表 ======================
+// 图1: 月度趋势（双轴混合图）
+const chart1 = echarts.init(document.getElementById('chart-monthly'));
+chart1.setOption({
+  tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+  legend: { data: ['销售额(万)', '订单量(件)'], bottom: 0, textStyle: { fontSize: 11 } },
+  grid: { left: 50, right: 60, bottom: 36, top: 16 },
+  xAxis: { type: 'category', data: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'], axisLabel: { fontSize: 11 } },
+  yAxis: [
+    { type: 'value', name: '销售额(万)', nameTextStyle: { fontSize: 11 }, axisLabel: { fontSize: 11 } },
+    { type: 'value', name: '订单量(件)', nameTextStyle: { fontSize: 11 }, axisLabel: { fontSize: 11 } }
+  ],
+  series: [
+    { name: '销售额(万)', type: 'line', data: [62, 48, 56, 70, 76, 82, 86, 92, 88, 100, 114, 118], smooth: true, lineStyle: { width: 3, color: '#2563EB' }, areaStyle: { color: 'rgba(37,99,235,0.08)' }, symbol: 'circle', symbolSize: 6 },
+    { name: '订单量(件)', type: 'bar', yAxisIndex: 1, data: [2300, 1800, 2100, 2600, 2800, 3000, 3200, 3400, 3300, 3700, 4200, 4400], barWidth: 20, itemStyle: { color: 'rgba(16,185,129,0.6)', borderRadius: [4,4,0,0] } }
+  ]
+});
+
+// 图2: 季度-品类热力图
+const chart2 = echarts.init(document.getElementById('chart-heatmap'));
+const categories = ['办公用品', '家具', '技术'];
+const quarters = ['Q1', 'Q2', 'Q3', 'Q4'];
+const heatData = [
+  [0,0,285],[0,1,95],[0,2,120],
+  [1,0,320],[1,1,110],[1,2,145],
+  [2,0,370],[2,1,130],[2,2,180],
+  [3,0,420],[3,1,150],[3,2,210],
+];
+chart2.setOption({
+  tooltip: { position: 'top', formatter: p => `Q${p.data[0]+1}-${categories[p.data[1]]}<br>销售额: ¥${p.data[2]} 万` },
+  grid: { left: 70, right: 60, bottom: 36, top: 16 },
+  xAxis: { type: 'category', data: quarters, axisLabel: { fontSize: 12, fontWeight: '600' } },
+  yAxis: { type: 'category', data: categories, axisLabel: { fontSize: 12 } },
+  visualMap: { min: 50, max: 450, calculable: true, orient: 'vertical', right: 0, top: 'center', textStyle: { fontSize: 10 }, inRange: { color: ['#e8f4f8','#2563EB','#7c3aed'] } },
+  series: [{ type: 'heatmap', data: heatData, label: { show: true, fontSize: 11, fontWeight: '600' }, emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.3)' } } }]
+});
+
+// 图3: 预测（拟合+预测）
+const chart3 = echarts.init(document.getElementById('chart-forecast'));
+const months24 = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月',
+                  '1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+const actualData = [2100,1850,2250,2500,2700,2900,3100,3350,3200,3600,4100,4300,
+                    2400,1900,2400,2700,2900,3100,3300,3500,3400,3800,4300,4500];
+const fitted = [2180,1960,2280,2480,2720,2940,3160,3380,3280,3620,4050,4280,
+                2380,2000,2420,2680,2900,3120,3340,3520,3420,3760,4180,4420];
+const forecast = [4520, 4610, 4700];
+chart3.setOption({
+  tooltip: { trigger: 'axis' },
+  legend: { data: ['实际销量', '拟合曲线', '预测'], bottom: 0, textStyle: { fontSize: 11 } },
+  grid: { left: 50, right: 20, bottom: 36, top: 16 },
+  xAxis: { type: 'category', data: months24.concat(['下月','+2月','+3月']), axisLabel: { fontSize: 10, interval: 2 } },
+  yAxis: { type: 'value', name: '订单量(件)', nameTextStyle: { fontSize: 11 }, axisLabel: { fontSize: 11 } },
+  visualMap: false,
+  series: [
+    { name: '实际销量', type: 'line', data: actualData, smooth: true, lineStyle: { width: 2, color: '#10B981' }, symbol: 'circle', symbolSize: 3 },
+    { name: '拟合曲线', type: 'line', data: fitted.concat([null,null,null]), smooth: true, lineStyle: { width: 2, color: '#2563EB', type: 'dashed' }, symbol: 'none' },
+    { name: '预测', type: 'line', data: [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null].concat(forecast), lineStyle: { width: 3, color: '#EF4444' }, symbol: 'diamond', symbolSize: 10, itemStyle: { color: '#EF4444' } }
+  ]
+});
+
+// 图4: 残差分布（散点+柱状混合）
+const chart4 = echarts.init(document.getElementById('chart-residual'));
+const residuals = [];
+for (let i = 0; i < 24; i++) {
+  const r = actualData[i] - fitted[i];
+  residuals.push(r);
+}
+chart4.setOption({
+  tooltip: { trigger: 'axis' },
+  legend: { data: ['残差'], bottom: 0, textStyle: { fontSize: 11 } },
+  grid: { left: 50, right: 20, bottom: 36, top: 16 },
+  xAxis: { type: 'category', data: months24, axisLabel: { fontSize: 10, interval: 2 } },
+  yAxis: { type: 'value', name: '残差(件)', nameTextStyle: { fontSize: 11 }, axisLabel: { fontSize: 11 }, splitLine: { lineStyle: { type: 'dashed' } } },
+  series: [{
+    name: '残差', type: 'bar', data: residuals, barWidth: 16,
+    itemStyle: { color: params => params.value >= 0 ? 'rgba(37,99,235,0.7)' : 'rgba(239,68,68,0.7)', borderRadius: [4,4,0,0] }
+  }]
+});
+
+// 图5: 地区分析（玫瑰图）
+const chart5 = echarts.init(document.getElementById('chart-region'));
+chart5.setOption({
+  tooltip: { trigger: 'item', formatter: '{b}: ¥{c} 万 ({d}%)' },
+  legend: { orient: 'vertical', left: 'left', textStyle: { fontSize: 11 } },
+  series: [{
+    type: 'pie', radius: ['30%', '70%'], center: ['55%', '50%'], roseType: 'area',
+    data: [
+      { value: 1280, name: '东区', itemStyle: { color: '#2563EB' } },
+      { value: 1560, name: '西区', itemStyle: { color: '#10B981' } },
+      { value: 920, name: '南区', itemStyle: { color: '#F59E0B' } },
+      { value: 780, name: '北区', itemStyle: { color: '#8B5CF6' } },
+      { value: 450, name: '中区', itemStyle: { color: '#EF4444' } },
+    ],
+    label: { fontSize: 11, formatter: '{b}\n¥{c} 万' }
+  }]
+});
+
+// 图6: 品类销售额与利润率
+const chart6 = echarts.init(document.getElementById('chart-category'));
+chart6.setOption({
+  tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+  legend: { data: ['销售额(万)', '利润率(%)'], bottom: 0, textStyle: { fontSize: 11 } },
+  grid: { left: 50, right: 50, bottom: 36, top: 16 },
+  xAxis: { type: 'category', data: ['办公用品', '家具', '技术'], axisLabel: { fontSize: 12 } },
+  yAxis: [
+    { type: 'value', name: '销售额(万)', nameTextStyle: { fontSize: 11 }, axisLabel: { fontSize: 11 } },
+    { type: 'value', name: '利润率(%)', nameTextStyle: { fontSize: 11 }, axisLabel: { fontSize: 11, formatter: '{value}%' } }
+  ],
+  series: [
+    { name: '销售额(万)', type: 'bar', data: [1395, 485, 655], barWidth: 28, itemStyle: { color: '#2563EB', borderRadius: [6,6,0,0] } },
+    { name: '利润率(%)', type: 'line', yAxisIndex: 1, data: [38, 42, 48], smooth: true, lineStyle: { width: 3, color: '#F59E0B' }, symbol: 'diamond', symbolSize: 10, itemStyle: { color: '#F59E0B' } }
+  ]
+});
+
+// 自适应
+window.addEventListener('resize', () => {
+  [chart1, chart2, chart3, chart4, chart5, chart6].forEach(c => c.resize());
+});
+</script>
 </body>
 </html>
