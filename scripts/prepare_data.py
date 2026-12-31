@@ -156,9 +156,7 @@ def create_sqlite_db(df: pd.DataFrame) -> None:
 
 def main() -> None:
     if not os.path.exists(CSV_PATH):
-        print(f"[ERROR] Raw data not found: {CSV_PATH}")
-        print("Run: python scripts/download_data.py")
-        return
+        raise FileNotFoundError("Run python scripts/download_data.py first")
 
     print("[INFO] Loading raw data...")
     # Try CSV first, fall back to Excel
@@ -183,14 +181,11 @@ def main() -> None:
     print(f"  Categories:        {df_clean['category'].nunique()}")
     print(f"  Regions:           {df_clean['region'].nunique()}")
 
-    # Print Q4 analysis
-    q4_months = monthly[monthly["month"].str.contains("-1[0-2]$")]
-    oct_baseline = monthly[monthly["month"] == "2019-10"]["order_count"].values
-    if len(oct_baseline) > 0:
-        for _, row in q4_months.iterrows():
-            oct_val = oct_baseline[0]
-            growth = (row["order_count"] - oct_val) / oct_val * 100
-            print(f"  {row['month']} orders: {row['order_count']} ({growth:+.1f}% vs Oct)")
+    fourth = monthly["month"].str.endswith(("-10", "-11", "-12"))
+    q4 = monthly.loc[fourth, "order_count"].mean()
+    other = monthly.loc[~fourth, "order_count"].mean()
+    if other > 0:
+        print(f"  Q4 vs other months: {q4:.2f} / {other:.2f} ({q4/other-1:+.2%})")
 
     save_clean_csv(df_clean)
     save_monthly_csv(monthly)

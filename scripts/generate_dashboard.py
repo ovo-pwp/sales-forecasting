@@ -1,33 +1,36 @@
-"""Generate an interactive dashboard HTML for the sales forecasting project."""
+"""Produce figures/dashboard_data.json for the optional interactive dashboards."""
 import os
+from pathlib import Path
 import sys
 import json
-import sqlite3
+from benchmark import metrics, read_counts
 import pandas as pd
 import numpy as np
-from datetime import datetime, timedelta
-from dateutil.relativedelta import relativedelta
+
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 FIGURES_DIR = os.path.join(BASE_DIR, "figures")
 MONTHLY_CSV = os.path.join(DATA_DIR, "monthly_sales.csv")
 CLEAN_CSV = os.path.join(DATA_DIR, "clean_orders.csv")
-DB_PATH = os.path.join(DATA_DIR, "sales.db")
+os.makedirs(FIGURES_DIR, exist_ok=True)
 
 # ── Load data ──────────────────────────────────────────────────────────────
-monthly = pd.read_csv(MONTHLY_CSV)
+read_counts(Path(MONTHLY_CSV))  # Require consecutive 2016-01 through 2020-12.
+monthly = pd.read_csv(MONTHLY_CSV).sort_values("month").reset_index(drop=True)
+if monthly["period"].tolist() != list(range(1, 61)):
+    raise ValueError("Expected period 1 through 60 in chronological order")
 clean = pd.read_csv(CLEAN_CSV)
 
 # ── Compute metrics ────────────────────────────────────────────────────────
-total_orders = clean["order_id"].nunique()
+total_orders = int(clean["order_id"].nunique())
 total_sales = clean["sales"].sum()
 total_profit = clean["profit"].sum()
 clean["order_date"] = pd.to_datetime(clean["order_date"])
 date_min = clean["order_date"].min().strftime("%Y-%m-%d")
 date_max = clean["order_date"].max().strftime("%Y-%m-%d")
-categories = clean["category"].nunique()
-regions = clean["region"].nunique()
+categories = int(clean["category"].nunique())
+regions = int(clean["region"].nunique())
 
 # Category breakdown
 cat_sales = clean.groupby("category").agg(
@@ -60,19 +63,23 @@ q4_lift = (q4_avg / non_q4_avg - 1) * 100 if non_q4_avg else 0
 
 # MoM growth
 monthly["mom_growth"] = monthly["order_count"].pct_change() * 100
-best_month = monthly.loc[monthly["mom_growth"].idxmax()]
-worst_month = monthly.loc[monthly["mom_growth"].idxmin()]
+sys.path.insert(0, os.path.join(BASE_DIR, "src"))
+from forecast import build_forecast_model, predict_future, evaluate_split
 
-# ── Forecast ───────────────────────────────────────────────────────────────
-sys.path = [os.path.join(BASE_DIR, "src")] + sys.path
-from forecast import build_forecast_model, predict_future, evaluate_model
-
-model_result = build_forecast_model(monthly, "order_count")
-test_pred = predict_future(model_result, monthly["period"].tail(6).tolist())
-test_metrics = evaluate_model(monthly["order_count"].tail(6).values, test_pred)
-future_preds = predict_future(model_result, [61, 62, 63])
-last_month_dt = datetime.strptime(monthly["month"].iloc[-1], "%Y-%m")
-future_labels = [(last_month_dt + relativedelta(months=i)).strftime("%Y-%m") for i in range(1, 4)]
+train, test = monthly.iloc[:-6], monthly.iloc[-6:]
+model_result = build_forecast_model(train)
+model = model_result["model"]
+test_metrics = evaluate_split(
+    model, train[["period"]].values, train.order_count.values,
+    test[["period"]].values, test.order_count.values,
+)
+seasonal = train.order_count.iloc[-12:-6].tolist()
+base_metrics = metrics(test.order_count.tolist(), seasonal)
+# Only the separate, future-facing fit sees the final six months.
+refit = build_forecast_model(monthly)["model"]
+future_preds = predict_future(refit, int(monthly.period.iloc[-1]), 3)
+last_month = pd.Period(monthly.month.iloc[-1], freq="M")
+future_labels = [str(last_month + i) for i in range(1, 4)]
 
 # ── Chart data ─────────────────────────────────────────────────────────────
 chart_data = {
@@ -103,28 +110,33 @@ chart_data = {
         for _, r in seg_sales.iterrows()
     ],
     "q4": {
-        "q4_avg": round(q4_avg, 1),
-        "non_q4_avg": round(non_q4_avg, 1),
-        "lift": round(q4_lift, 1),
+        "q4_avg": round(q4_avg, 2),
+        "non_q4_avg": round(non_q4_avg, 2),
+        "lift": round(q4_lift, 2),
     },
     "mom_growth": {
         "months": monthly["month"].tolist(),
-        "growth": [round(g, 1) if not np.isnan(g) else 0 for g in monthly["mom_growth"].tolist()],
+        "growth": [round(g, 1) if not np.isnan(g) else None for g in monthly["mom_growth"].tolist()],
     },
     "forecast": {
         "periods": monthly["period"].tolist(),
         "actual": monthly["order_count"].tolist(),
-        "predicted": model_result["predictions"].tolist(),
-        "mae": round(model_result["mae"], 1),
-        "rmse": round(model_result["rmse"], 1),
-        "mape": round(model_result["mape"], 1),
-        "slope": round(model_result["slope"], 2),
-        "intercept": round(model_result["intercept"], 0),
+        "train_end": len(train),
+        "predicted": model.predict(monthly[["period"]].values).tolist(),
+        "seasonal": seasonal,
+        "seasonal_mae": round(base_metrics[0], 2),
+        "seasonal_rmse": round(base_metrics[1], 2),
+        "seasonal_mape": round(base_metrics[2], 2),
+        "mae": model_result["mae"],
+        "rmse": model_result["rmse"],
+        "mape": model_result["mape"],
+        "slope": round(float(model.coef_[0]), 4),
+        "intercept": round(float(model.intercept_), 4),
         "future_labels": future_labels,
         "future_values": [round(x) for x in future_preds],
-        "test_mae": round(test_metrics["mae"], 1),
-        "test_rmse": round(test_metrics["rmse"], 1),
-        "test_mape": round(test_metrics["mape"], 1),
+        "test_mae": test_metrics["test_mae"],
+        "test_rmse": test_metrics["test_rmse"],
+        "test_mape": test_metrics["test_mape"],
     },
 }
 
@@ -142,7 +154,7 @@ chart_data["figures"] = figures_base64
 # Save JSON
 json_path = os.path.join(FIGURES_DIR, "dashboard_data.json")
 with open(json_path, "w", encoding="utf-8") as f:
-    json.dump(chart_data, f, ensure_ascii=False, indent=2)
+    json.dump(chart_data, f, ensure_ascii=False, indent=2, allow_nan=False)
 print(f"[OK] Dashboard data saved: {json_path}")
 print(f"     Orders: {total_orders:,} | Sales: ${total_sales:,.0f} | Profit: ${total_profit:,.0f}")
 print(f"     Model: MAE={chart_data['forecast']['mae']}, Test MAE={chart_data['forecast']['test_mae']}")

@@ -112,7 +112,7 @@ ORDER BY year;
 -- 7. Top 10 子品类销售额排名
 -- ============================================================================
 SELECT
-    "Sub-Category" AS sub_category,
+    sub_category,
     category,
     COUNT(DISTINCT order_id) AS order_count,
     ROUND(SUM(sales), 2)     AS total_sales

@@ -58,7 +58,7 @@ fig1.add_trace(go.Scatter(
     marker=dict(size=5), hovertemplate="Month: %{x}<br>Orders: %{y}<extra></extra>",
 ))
 fig1.add_trace(go.Bar(
-    x=m["month"], y=m["total_sales"]/1000, name="Sales ($K)",
+    x=m["month"], y=m["total_sales"]/1000, yaxis="y2", name="Sales ($K)",
     marker_color=ACCENT, opacity=0.6, hovertemplate="Month: %{x}<br>Sales: $%{y:.0f}K<extra></extra>",
 ))
 fig1.update_layout(
@@ -115,7 +115,7 @@ fig2.update_layout(
 # CHART 3: MoM Growth
 # ═══════════════════════════════════════════════════════════════════════════
 mom = D["mom_growth"]
-colors_mom = [SUCCESS if v >= 0 else DANGER for v in mom["growth"]]
+colors_mom = [SUCCESS if v is None or v >= 0 else DANGER for v in mom["growth"]]
 fig3 = go.Figure()
 fig3.add_trace(go.Bar(
     x=mom["months"], y=mom["growth"],
@@ -139,7 +139,7 @@ fc = D["forecast"]
 periods = fc["periods"]
 actual = fc["actual"]
 predicted = fc["predicted"]
-train_end = periods[17]  # period 18 = index 17
+train_end = fc["train_end"]
 
 fig4 = go.Figure()
 # Train area
@@ -171,24 +171,26 @@ fig4.add_trace(go.Scatter(
 ))
 # Future
 fig4.add_trace(go.Scatter(
-    x=fc["future_labels"], y=fc["future_values"],
+    x=[61, 62, 63], y=fc["future_values"],
     name="Future Prediction", line=dict(color=SUCCESS, width=2.5, dash="dot"),
     mode="lines+markers", marker=dict(size=8, symbol="triangle-right"),
     hovertemplate="Month: %{x}<br>Predicted: %{y:.0f}<extra></extra>",
 ))
 
 # Shaded regions
+fig4.add_trace(go.Scatter(x=periods[-6:], y=fc["seasonal"], mode="lines+markers",
+                          name="Year-ago baseline (holdout)", line=dict(color="#168474", dash="dot")))
 first_period = periods[0]
 fig4.add_vrect(x0=first_period, x1=train_end+0.5, fillcolor="rgba(16,185,129,0.08)", opacity=1)
 
 fig4.update_layout(
-    title="<b>Sales Volume Forecast — Linear Regression Model</b>" +
+    title="<b>Monthly Order Forecast — Linear Regression Model</b>" +
           f"<br><sup style='color:{TEXT_LIGHT};font-size:13px'>Train MAE: {fc['mae']} | Test MAE: {fc['test_mae']} | MAPE: {fc['test_mape']}%</sup>",
     height=440, paper_bgcolor=CARD_BG, plot_bgcolor=CARD_BG,
     font=dict(size=12),
     legend=dict(orientation="h", yanchor="bottom", y=1.02),
     margin=dict(l=50, r=30, t=80, b=50),
-    xaxis=dict(title="Period", gridcolor=GRID, tickmode="array", tickvals=periods, ticktext=[p if p <= train_end else f"+{p-train_end}" for p in periods]),
+    xaxis=dict(title="Period", gridcolor=GRID, tickmode="array", tickvals=periods[::6] + [61], ticktext=m["month"].tolist()[::6] + fc["future_labels"][:1]),
     yaxis=dict(title="Order Count", gridcolor=GRID),
 )
 
@@ -210,19 +212,19 @@ q4_info = D["q4"]
 insights_html = f"""
 <div class="insight-card" style="border-left-color:{ACCENT}">
     <h4>🎯 Q4 Seasonal Spike</h4>
-    <p>Q4 months average <b>{q4_info['q4_avg']:.0f} orders</b> vs <b>{q4_info['non_q4_avg']:.0f}</b> in other months — a <b style="color:{DANGER}">+{q4_info['lift']:.1f}% lift</b>. Recommend increasing inventory 25-30% starting in August.</p>
+    <p>Average monthly orders in Q4 were {q4_info['lift']:.2f}% higher than in other months by design.</p>
 </div>
 <div class="insight-card" style="border-left-color:{SUCCESS}">
     <h4>📊 Forecast Accuracy</h4>
-    <p>Linear regression model achieves <b>MAE = {fc['test_mae']} orders</b> on test set (MAPE = {fc['test_mape']}%). Slope of <b>+{fc['slope']:.1f} orders/month</b> indicates steady growth trend. Baseline sufficient for operational planning.</p>
+    <p>On the last six months, linear regression MAE was {fc['test_mae']:.2f} orders. Using the same month last year gave {fc['seasonal_mae']:.2f}.</p>
 </div>
 <div class="insight-card" style="border-left-color:{PRIMARY}">
     <h4>📈 Category Strategy</h4>
-    <p>Office Supplies leads in volume ({D['category_pie'][0]['share']}% of sales), while Furniture commands highest average order value. Consider differentiated promotional strategies per category.</p>
+    <p>Order counts and revenue measure different aspects of category demand. See the sales shares above.</p>
 </div>
 <div class="insight-card" style="border-left-color:#8B5CF6">
     <h4>🔮 Next Quarter Outlook</h4>
-    <p>Predicted orders for next 3 months: <b>{', '.join(f'{l}~{v}' for l,v in zip(fc['future_labels'], fc['future_values']))}</b>. Trend suggests continued upward trajectory.</p>
+    <p>Predicted orders for next 3 months: <b>{', '.join(f'{l}~{v}' for l,v in zip(fc['future_labels'], fc['future_values']))}</b>. Refit on all 60 months. No observed outcomes for these three months.</p>
 </div>"""
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -232,9 +234,9 @@ model_table = f"""
 <table class="metric-table">
     <thead><tr><th>Metric</th><th>Train Set</th><th>Test Set (Last 6 Months)</th></tr></thead>
     <tbody>
-        <tr><td>MAE (Mean Absolute Error)</td><td>{fc['mae']:.1f} orders</td><td>{fc['test_mae']:.1f} orders ✅</td></tr>
-        <tr><td>RMSE (Root Mean Square Error)</td><td>{fc['rmse']:.1f} orders</td><td>{fc['test_rmse']:.1f} orders</td></tr>
-        <tr><td>MAPE (Accuracy %)</td><td>{fc['mape']:.1f}%</td><td>{fc['test_mape']:.1f}%</td></tr>
+        <tr><td>MAE (Mean Absolute Error)</td><td>{fc['mae']:.2f} orders</td><td>{fc['test_mae']:.2f} orders</td></tr>
+        <tr><td>RMSE (Root Mean Square Error)</td><td>{fc['rmse']:.2f} orders</td><td>{fc['test_rmse']:.2f} orders</td></tr>
+        <tr><td>MAPE (Mean Absolute Percentage Error)</td><td>{fc['mape']:.2f}%</td><td>{fc['test_mape']:.2f}%</td></tr>
         <tr><td>Trend (Slope)</td><td colspan="2">{fc['slope']:.2f} orders/month (intercept: {fc['intercept']:.0f})</td></tr>
     </tbody>
 </table>"""
@@ -248,7 +250,6 @@ html = f"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sales Forecasting Dashboard</title>
-<script src="https://cdn.plot.ly/plotly-2.35.0.min.js"></script>
 <style>
     * {{ margin: 0; padding: 0; box-sizing: border-box; }}
     body {{
@@ -383,8 +384,8 @@ html = f"""<!DOCTYPE html>
     <!-- Header -->
     <div class="header">
         <h1>📊 E-commerce Sales Analytics & Forecasting Dashboard</h1>
-        <p>End-to-end analysis of 10,000+ orders using SQL exploration, statistical modeling, and predictive analytics. Built with Python, SQLite, scikit-learn, and Plotly.</p>
-        <span class="badge">Data: 2016–2020 &nbsp;•&nbsp; 10,000+ Orders &nbsp;•&nbsp; 3 Categories &nbsp;•&nbsp; 4 Regions</span>
+        <p>End-to-end analysis of 10,000 synthetic orders using SQL exploration, statistical modeling, and predictive analytics. Built with Python, SQLite, scikit-learn, and Plotly.</p>
+        <span class="badge">Data: 2016–2020 &nbsp;•&nbsp; 10,000 Orders &nbsp;•&nbsp; 3 Categories &nbsp;•&nbsp; 4 Regions</span>
     </div>
 
     <!-- KPI Row -->
@@ -395,25 +396,25 @@ html = f"""<!DOCTYPE html>
     <!-- Chart 1: Monthly Trends -->
     <div class="chart-section">
         <h2>Monthly Sales & Order Trends</h2>
-        {fig1.to_html(full_html=False, config={'displayModeBar': False}, div_id='chart1')}
+        {fig1.to_html(full_html=False, include_plotlyjs=True, config={'displayModeBar': False}, div_id='chart1')}
     </div>
 
     <!-- Chart 2: Category + Region -->
     <div class="chart-section">
         <h2>Category Breakdown & Regional Performance</h2>
-        {fig2.to_html(full_html=False, config={'displayModeBar': False}, div_id='chart2')}
+        {fig2.to_html(full_html=False, include_plotlyjs=False, config={'displayModeBar': False}, div_id='chart2')}
     </div>
 
     <!-- Chart 3: MoM Growth -->
     <div class="chart-section">
         <h2>Month-over-Month Growth Rate</h2>
-        {fig3.to_html(full_html=False, config={'displayModeBar': False}, div_id='chart3')}
+        {fig3.to_html(full_html=False, include_plotlyjs=False, config={'displayModeBar': False}, div_id='chart3')}
     </div>
 
     <!-- Chart 4: Forecast -->
     <div class="chart-section">
         <h2>Predictive Model — Linear Regression Forecast</h2>
-        {fig4.to_html(full_html=False, config={'displayModeBar': False}, div_id='chart4')}
+        {fig4.to_html(full_html=False, include_plotlyjs=False, config={'displayModeBar': False}, div_id='chart4')}
     </div>
 
     <!-- Business Insights -->
@@ -432,14 +433,14 @@ html = f"""<!DOCTYPE html>
 
     <!-- Embedded Static Figures -->
     <div class="figure-section">
-        <h2>📁 Original Analysis Figures</h2>
+        <h2>Static figures from the latest export</h2>
         {fig_sections}
     </div>
 
     <!-- Footer -->
     <div class="footer">
         <p>Sales Forecasting Portfolio Project &bull; Python &middot; SQL &middot; scikit-learn &middot; Plotly</p>
-        <p style="margin-top:8px"><a href="https://github.com/santifer/cv-santiago">View more projects →</a></p>
+
     </div>
 
 </div>

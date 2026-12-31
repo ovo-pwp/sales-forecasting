@@ -47,7 +47,19 @@
 python scripts/benchmark.py
 ```
 
-如果已有清洗后的 60 个月汇总表，也可以使用 `python scripts/benchmark.py --monthly data/monthly_sales.csv`。原有 Notebook 与部分制图脚本使用旧接口，当前结果以[复算说明](docs/analysis.md)为准。
+如果已有清洗后的 60 个月汇总表，可以运行 `python scripts/benchmark.py --monthly data/monthly_sales.csv` 交叉核验。
+
+### 从订单明细重建
+
+在独立副本中执行下列命令。流程会重新生成本地样本、清洗表、SQLite 数据库和看板数据，再核验七组 SQL 以及预测结果。网页内置的发布快照不会被覆盖。
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/run_all.py
+python scripts/export_figures.py
+```
+
+需要同时生成中英文交互图表、执行两份 Notebook 时，可改用 `python scripts/run_all.py --plotly --notebooks`。打开 [SQL 探索](notebooks/01-sql-exploration.ipynb) 或 [趋势与预测](notebooks/02-trend-analysis-forecast.ipynb) 可以逐步查看计算过程。详见[复算说明](docs/analysis.md)。
 
 [样本生成](scripts/download_data.py) · [数据清洗](scripts/prepare_data.py) · [回测入口](scripts/benchmark.py) · [交互页面](index.html)
 

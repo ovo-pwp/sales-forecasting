@@ -1,5 +1,6 @@
 # 大文件 — 不要提交
 figures/dashboard.html
+figures/dashboard-cn.html
 figures/dashboard_data.json
 
 # 数据文件 — 生成即可

@@ -102,7 +102,7 @@ def _generate_product_names():
                             break
                     if len(names_set) >= 10:
                         break
-            products[cat][sub] = list(names_set)
+            products[cat][sub] = sorted(names_set)
     return products
 
 
@@ -249,14 +249,13 @@ def main():
     print(f"  Categories:     {df['Category'].nunique()}")
     print(f"  Regions:        {df['Region'].nunique()}")
 
-    # Quick Q4 check
-    q4 = df[df["Order Date"].str.contains("-1[0-2]$")]
-    non_q4 = df[~df["Order Date"].str.contains("-1[0-2]$")]
-    q4_avg = len(q4) / 3  # 3 Q4 months per year
-    non_q4_avg = len(non_q4) / 9
-    print(f"  Q4 avg monthly orders: {q4_avg:.0f}")
-    print(f"  Non-Q4 avg monthly orders: {non_q4_avg:.0f}")
-    print(f"  Q4 uplift: {(q4_avg/non_q4_avg - 1)*100:.1f}%")
+    # Group by year-month before averaging. ISO date suffixes are day numbers.
+    monthly = df.groupby(df["Order Date"].str[:7])["Order ID"].nunique()
+    fourth = monthly.index.str.endswith(("-10", "-11", "-12"))
+    q4_avg, non_q4_avg = monthly[fourth].mean(), monthly[~fourth].mean()
+    print(f"  Q4 avg monthly orders: {q4_avg:.2f}")
+    print(f"  Non-Q4 avg monthly orders: {non_q4_avg:.2f}")
+    print(f"  Q4 uplift: {(q4_avg/non_q4_avg - 1)*100:.2f}%")
 
     print(f"\n[OK] Saved to: {CSV_PATH}")
 

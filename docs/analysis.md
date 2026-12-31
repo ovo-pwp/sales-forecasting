@@ -55,4 +55,32 @@ python scripts/benchmark.py
 python scripts/benchmark.py --monthly data/monthly_sales.csv
 ```
 
-[展示页](../index.html) 包含固定的模拟数据快照，可直接双击后离线浏览。订单数来自上述月度分配规则，销售额、品类与地区按原生成器的随机抽样次序和种子 42 独立汇总。更换数据文件不会自动更新静态页面。旧图表和旧脚本采用过不同口径，本页结果只对应上述时间划分。
+### 生成订单和验证完整流程
+
+建议在新克隆的仓库和独立 Python 3.11 环境中运行。基础流程只需 NumPy、pandas 和 scikit-learn，下面的依赖文件还包含看板和笔记本工具。
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/run_all.py
+```
+
+1. 如果 `data/superstore_orders.csv` 不存在，脚本按固定权重和随机种子 42 生成 10,000 笔模拟订单。已有原始 CSV 会被复用。
+2. 清洗步骤重建 `data/clean_orders.csv`、`data/monthly_sales.csv` 和 `data/sales.db`。如有自己的派生数据，请先另存副本。
+3. 使用 scikit-learn 对前 54 个月拟合，在最后 6 个月比较两种方法，再对全部月份重拟合用于外推。汇总写入 `figures/dashboard_data.json`。
+4. [验证脚本](../scripts/verify.py) 执行七组 SQLite 查询，核对月度汇总、季节性差异和独立复算得到的误差指标。任一步失败时，流水线会返回非零退出码。
+
+### 按需运行笔记本和 Plotly 看板
+
+```bash
+python scripts/run_all.py --notebooks --plotly
+```
+
+两个参数可单独使用。笔记本在 Python 3 内核执行，原文件不会回写。中文看板生成在 `figures/dashboard-cn.html`，英文看板生成在 `figures/dashboard.html`。两者使用本地汇总结果。仓库根目录的 [展示页](../index.html) 使用固定的模拟数据快照，可离线打开，运行脚本不会覆盖它。
+
+### 重新导出四张静态图
+
+完成基础流程后，可使用以下命令覆盖 `figures/` 目录内编号 01 至 04 的四张 PNG。脚本使用 Matplotlib，需要微软雅黑、黑体或思源黑体等受支持的中文字体。覆盖后如需同步英文看板内嵌的图片，再执行一次 `python scripts/run_all.py --plotly`。
+
+```bash
+python scripts/export_figures.py
+```
